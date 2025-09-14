@@ -1,5 +1,3 @@
-(with K8S Stage)
-
 pipeline {
     agent any
 
@@ -10,8 +8,8 @@ pipeline {
 
     environment {
         SCANNER_HOME = tool 'sonar-scanner'
-        DOCKER_IMAGE = 'akshu20791/bms:latest'
-        EKS_CLUSTER_NAME = 'akshat-eks'
+        DOCKER_IMAGE = 'syaddevops/bms:latest'
+        EKS_CLUSTER_NAME = 'Syad-eks'
         AWS_REGION = 'us-east-1'
     }
 
@@ -24,7 +22,7 @@ pipeline {
 
         stage('Checkout from Git') {
             steps {
-                git branch: 'main', url: 'https://github.com/akshu20791/Book-My-Show.git'
+                git branch: 'main', url: 'https://github.com/syaddays/capstone_bookmyshow.git' 
                 sh 'ls -la'  // Verify files after checkout
             }
         }
@@ -65,18 +63,6 @@ pipeline {
             }
         }
 
-        stage('OWASP FS Scan') {
-            steps {
-                dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit', odcInstallation: 'DP-Check'
-                dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
-            }
-        }
-
-        stage('Trivy FS Scan') {
-            steps {
-                sh 'trivy fs . > trivyfs.txt'
-            }
-        }
 
         stage('Docker Build & Push') {
             steps {
@@ -121,14 +107,18 @@ pipeline {
     }
 
     post {
-        always {
-            emailext attachLog: true,
-                subject: "'${currentBuild.result}'",
-                body: "Project: ${env.JOB_NAME}<br/>" +
-                      "Build Number: ${env.BUILD_NUMBER}<br/>" +
-                      "URL: ${env.BUILD_URL}<br/>",
-                to: 'kastrokiran@gmail.com',
-                attachmentsPattern: 'trivyfs.txt'
-        }
+    always {
+        emailext(
+            attachLog: true,
+            subject: "Build: ${currentBuild.result} - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+            body: """
+                <b>Project:</b> ${env.JOB_NAME}<br/>
+                <b>Build Number:</b> ${env.BUILD_NUMBER}<br/>
+                <b>Result:</b> ${currentBuild.result}<br/>
+                <b>URL:</b> <a href="${env.BUILD_URL}">${env.BUILD_URL}</a><br/>
+            """,
+            to: 'syadabduldg@gmail.com'
+        )
     }
+}
 }

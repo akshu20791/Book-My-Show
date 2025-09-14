@@ -2,7 +2,7 @@ FROM node:18
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
+COPY bookmyshow-app/package.json bookmyshow-app/package-lock.json ./
 
 
 RUN npm install chokidar@3 postcss@8.4.21 postcss-safe-parser@6.0.0 --legacy-peer-deps

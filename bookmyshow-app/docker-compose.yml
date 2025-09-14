@@ -1,0 +1,11 @@
+version: "3.9"
+services:
+  bms-web:
+    container_name: karan-bookmyshow
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: karan-bookmyshow:latest
+    ports:
+      - "3000:80"
+    restart: unless-stopped

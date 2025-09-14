@@ -1,0 +1,65 @@
+replicaCount: 2
+
+image:
+  repository: karannegi2002/bookmyshow-app
+  tag: "v1"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+namespace: karan
+
+service:
+  #type: NodePort
+  type: LoadBalancer
+  port: 80
+  targetPort: 80
+  annotations: {}
+
+ingress:
+  enabled: true
+  className: "alb"
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]'
+  hosts:
+    - host: bms.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+config: {}
+
+secrets:
+  enabled: false
+  stringData: {}
+
+env:
+  fromConfigMap: true
+  fromSecret: true
+
+persistence:
+  enabled: false
+  mountPath: /data
+  size: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  storageClass: ""
+  existingClaim: ""
+
+storageClass:
+  enabled: false
+  name: gp3
+  provisioner: ebs.csi.aws.com
+  volumeBindingMode: WaitForFirstConsumer
+  reclaimPolicy: Delete
+  parameters:
+    type: gp3
+    fsType: ext4

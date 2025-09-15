@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: bms-service
-  labels:
-    app: bms
+  name: service-app
+  namespace: khushi
 spec:
   type: LoadBalancer
-  ports:
-  - port: 80
-    targetPort: 3000  # Replace with the port your app runs on
   selector:
-    app: bms
+    app: book-my-show   # must match the deployment labels
+  ports:
+    - port: 80          # External port for the LoadBalancer
+      targetPort: 3000  # Pod container port
+

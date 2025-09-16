@@ -1,21 +1,22 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: bms-app
+  name: bookmyshow
+  namespace: narasimha
   labels:
-    app: bms
+    app: bookmyshow
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
-      app: bms
+      app: bookmyshow
   template:
     metadata:
       labels:
-        app: bms
+        app: bookmyshow
     spec:
       containers:
-      - name: bms-container
-        image: kastrov/bms:latest  # Replace with your Docker image
-        ports:
-        - containerPort: 3000  # Replace with the port your app runs on
+        - name: bookmyshow
+          image: narasimha0001/bookmyshow1:latest
+          ports:
+            - containerPort: 80

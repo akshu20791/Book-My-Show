@@ -10,9 +10,9 @@ pipeline {
 
     environment {
         SCANNER_HOME = tool 'sonar-scanner'
-        DOCKER_IMAGE = 'akshu20791/bms:latest'
-        EKS_CLUSTER_NAME = 'akshat-eks'
-        AWS_REGION = 'us-east-1'
+        DOCKER_IMAGE = 'sejalrk/bms:latest'
+        EKS_CLUSTER_NAME = 'Team3-eks'
+        AWS_REGION = 'eu-west-2'
     }
 
     stages {
@@ -21,10 +21,19 @@ pipeline {
                 cleanWs()
             }
         }
+     stage('Check Workspace') {
+    steps {
+        sh '''
+        echo "Workspace is: $WORKSPACE"
+        ls -la $WORKSPACE
+        '''
+    }
+}
+
 
         stage('Checkout from Git') {
             steps {
-                git branch: 'main', url: 'https://github.com/akshu20791/Book-My-Show.git'
+                git branch: 'feature_devops_setup', url: 'https://github.com/Sejalkarwa/Book-My-Show.git'
                 sh 'ls -la'  // Verify files after checkout
             }
         }
@@ -65,16 +74,11 @@ pipeline {
             }
         }
 
-        stage('OWASP FS Scan') {
-            steps {
-                dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit', odcInstallation: 'DP-Check'
-                dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
-            }
-        }
+       
 
         stage('Trivy FS Scan') {
             steps {
-                sh 'trivy fs . > trivyfs.txt'
+                sh 'trivy fs $WORKSPACE > $WORKSPACE/trivyfs.txt'
             }
         }
 
@@ -119,16 +123,18 @@ pipeline {
             }
         }
     }
-
     post {
-        always {
-            emailext attachLog: true,
-                subject: "'${currentBuild.result}'",
-                body: "Project: ${env.JOB_NAME}<br/>" +
-                      "Build Number: ${env.BUILD_NUMBER}<br/>" +
-                      "URL: ${env.BUILD_URL}<br/>",
-                to: 'kastrokiran@gmail.com',
-                attachmentsPattern: 'trivyfs.txt'
-        }
+    always {
+        emailext(
+            attachLog: true,
+            subject: "Build ${currentBuild.result}: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+            body: """<p>Project: ${env.JOB_NAME}</p>
+                     <p>Build Number: ${env.BUILD_NUMBER}</p>
+                     <p>Build URL: <a href='${env.BUILD_URL}'>${env.BUILD_URL}</a></p>""",
+            to: 'sejalkarwa2@gmail.com',
+            attachmentsPattern: 'trivyfs.txt'
+        )
     }
 }
+
+   

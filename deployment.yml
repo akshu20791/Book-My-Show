@@ -2,10 +2,11 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: bms-app
+  namespace: shivangi
   labels:
     app: bms
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: bms
@@ -15,7 +16,8 @@ spec:
         app: bms
     spec:
       containers:
-      - name: bms-container
-        image: kastrov/bms:latest  # Replace with your Docker image
-        ports:
-        - containerPort: 3000  # Replace with the port your app runs on
+        - name: bms
+          image: 81392756/bms:latest
+          ports:
+            - containerPort: 3000
+

@@ -1,112 +1,78 @@
-(without K8S Stage)
 pipeline {
     agent any
     tools {
-        jdk 'jdk17'
-        nodejs 'node23'
+        jdk 'jdk21'
+        nodejs 'nodejs'
     }
     environment {
         SCANNER_HOME = tool 'sonar-scanner'
     }
     stages {
         stage('Clean Workspace') {
-            steps {
-                cleanWs()
-            }
+            steps { cleanWs() }
         }
         stage('Checkout from Git') {
             steps {
-                git branch: 'main', url: 'https://github.com/akshu20791/Book-My-Show.git'
-                sh 'ls -la'  // Verify files after checkout
+                git branch: 'main', url: 'https://github.com/DipHire/Book-My-Show.git'
             }
         }
         stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('sonar-server') {
-                    sh ''' 
-                    $SCANNER_HOME/bin/sonar-scanner -Dsonar.projectName=BMS \
-                    -Dsonar.projectKey=BMS 
-                    '''
+                    // Use double quotes to ensure $SCANNER_HOME is recognized
+                    sh "${SCANNER_HOME}/bin/sonar-scanner -Dsonar.projectName=capstone -Dsonar.projectKey=capstone"
                 }
             }
         }
         stage('Quality Gate') {
             steps {
                 script {
-                    waitForQualityGate abortPipeline: false, credentialsId: 'Sonar-token'
+                    waitForQualityGate abortPipeline: true // Abort if code fails the test
                 }
             }
         }
         stage('Install Dependencies') {
             steps {
-                sh '''
-                cd bookmyshow-app
-                ls -la  # Verify package.json exists
-                if [ -f package.json ]; then
-                    rm -rf node_modules package-lock.json  # Remove old dependencies
-                    npm install  # Install fresh dependencies
-                else
-                    echo "Error: package.json not found in bookmyshow-app!"
-                    exit 1
-                fi
-                '''
-            }
-        }
-        stage('OWASP FS Scan') {
-            steps {
-                dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit', odcInstallation: 'DP-Check'
-                dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
-            }
-        }
-        stage('Trivy FS Scan') {
-            steps {
-                sh 'trivy fs . > trivyfs.txt'
+                dir('bookmyshow-app') { // Using 'dir' is cleaner than 'cd' in Jenkins
+                    sh 'npm install'
+                }
             }
         }
         stage('Docker Build & Push') {
             steps {
                 script {
-                    withDockerRegistry(credentialsId: 'docker', toolName: 'docker') {
-                        sh ''' 
-                        echo "Building Docker image..."
-                        docker build --no-cache -t kastrov/bms:latest -f bookmyshow-app/Dockerfile bookmyshow-app
-
-                        echo "Pushing Docker image to registry..."
-                        docker push kastrov/bms:latest
-                        '''
+                    withDockerRegistry(credentialsId: 'docker-token', toolName: 'docker') {
+                        // Build from the subfolder where the Dockerfile lives
+                        sh 'docker build -t diphire/book-my-show:v1.0.1 bookmyshow-app/'
+                        sh 'docker push diphire/book-my-show:v1.0.1'
                     }
                 }
             }
         }
         stage('Deploy to Container') {
             steps {
-                sh ''' 
-                echo "Stopping and removing old container..."
-                docker stop bms || true
-                docker rm bms || true
-
-                echo "Running new container on port 3000..."
-                docker run -d --restart=always --name bms -p 3000:3000 kastrov/bms:latest
-
-                echo "Checking running containers..."
-                docker ps -a
-
-                echo "Fetching logs..."
-                sleep 5  # Give time for the app to start
-                docker logs bms
+                sh '''
+                docker stop bms-app || true
+                docker rm bms-app || true
+                docker run -d --name bms-app -p 3000:3000 diphire/book-my-show:v1.0.1
                 '''
             }
         }
     }
     post {
-        always {
-            emailext attachLog: true,
-                subject: "'${currentBuild.result}'",
-                body: "Project: ${env.JOB_NAME}<br/>" +
-                      "Build Number: ${env.BUILD_NUMBER}<br/>" +
-                      "URL: ${env.BUILD_URL}<br/>",
-                to: 'kastrokiran@gmail.com',
-                attachmentsPattern: 'trivyfs.txt,trivyimage.txt'
+        success {
+            emailext (
+                subject: "SUCCESS: BMS Deployment v1.0.1",
+                body: "The SonarQube quality gate passed and the container is live at http://<your-ip>:3000",
+                to: 'diphire111@gmail.com'
+            )
+        }
+        failure {
+            emailext (
+                subject: "FAILED: BMS Pipeline",
+                body: "Build failed. Check Jenkins logs at ${env.BUILD_URL}",
+                to: 'diphire111@gmail.com'
+            )
         }
     }
 }
